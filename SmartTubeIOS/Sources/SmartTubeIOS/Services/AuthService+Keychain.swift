@@ -6,6 +6,8 @@ extension AuthService {
     // MARK: - Persistence (delegates to TokenManager)
 
     func saveToKeychain() {
+        // Családi változat: a fiókváltó tárát is naprakészen tartjuk (új belépés, tokenfrissítés).
+        rememberCurrentAccount()
         let access = accessToken
         let refresh = refreshToken
         let expiry = tokenExpiry

@@ -40,6 +40,11 @@ public final class AuthService {
     public internal(set) var activePageId: String?
     public var error: Error?
 
+    /// Családi változat: az eszközön elmentett Google-fiókok (fiókváltóhoz).
+    public internal(set) var savedAccounts: [SavedAccount] = []
+    /// Az éppen aktív elmentett fiók azonosítója (nil: új, még el nem mentett belépés).
+    public internal(set) var activeAccountID: String?
+
     /// Non-nil while waiting for the user to enter the code at youtube.com/activate.
     /// `internal(set)` so extension files (e.g. AuthService+DeviceFlow) can clear it.
     public internal(set) var pendingActivation: ActivationInfo?
@@ -102,7 +107,11 @@ public final class AuthService {
 
     public init() {
         tokenManager = TokenManager()
+        savedAccounts = SavedAccountStore.load()
+        activeAccountID = SavedAccountStore.activeID
         loadFromKeychain()
+        // Családi változat: egy korábbi (egyfiókos) belépés is bekerüljön a fiókváltóba.
+        if isSignedIn { rememberCurrentAccount() }
         // UI-testing override: treat the session as signed-in so the home feed
         // renders its full shelves (including the injected Shorts row) without
         // requiring real keychain credentials.
@@ -228,6 +237,8 @@ public final class AuthService {
     }
 
     public func signOut() {
+        // Családi változat: a kijelentkezett fiók kikerül a fiókváltóból is.
+        forgetCurrentAccount()
         pollTask?.cancel()
         pollTask = nil
         tokenRefreshTask?.cancel()
