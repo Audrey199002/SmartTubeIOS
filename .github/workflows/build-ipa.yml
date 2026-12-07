@@ -8,7 +8,8 @@ on:
 concurrency: { group: "ipa-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   ipa:
-    runs-on: macos-26
+    # A macos-26 címkére a fork nem kapott gépet (12-07), ezért macos-15 + a rajta lévő legújabb Xcode.
+    runs-on: macos-15
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
