@@ -310,6 +310,13 @@ public struct SettingsView: View {
             .disabled(store.settings.compactThumbnails)
             .accessibilityIdentifier("settings.gridColumnsLandscapePicker")
             #endif
+            // Családi változat: nyelvi szűrő
+            Picker("Nyelvi szűrő", selection: $store.settings.languageFilterMode) {
+                Text("Magyar előre (angol is)").tag(LanguageFilterMode.hungarianFirst)
+                Text("Csak magyar").tag(LanguageFilterMode.hungarianOnly)
+                Text("Kikapcsolva").tag(LanguageFilterMode.off)
+            }
+            .accessibilityIdentifier("settings.languageFilterPicker")
             Toggle("Hide Shorts", isOn: $store.settings.hideShorts)
                 .accessibilityIdentifier("settings.hideShortsToggle")
             Toggle("Hide Live Shorts", isOn: $store.settings.hideLiveShorts)

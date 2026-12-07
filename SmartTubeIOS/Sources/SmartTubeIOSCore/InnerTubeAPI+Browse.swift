@@ -42,7 +42,9 @@ extension InnerTubeAPI {
             ? try await postTV(endpoint: "browse", body: body)
             : try await post(endpoint: "browse", body: body)
         updateVisitorData(from: data)
-        return try parseVideoGroup(from: data, title: BrowseSection.SectionType.home.defaultTitle)
+        var group = try parseVideoGroup(from: data, title: BrowseSection.SectionType.home.defaultTitle)
+        group.videos = LanguageFilter.rank(group.videos)  // családi változat: magyar előre
+        return group
     }
 
     /// Fetches the home feed as multiple named shelves (TYPE_ROW in Android).
@@ -62,7 +64,14 @@ extension InnerTubeAPI {
             ? try await postTV(endpoint: "browse", body: body)
             : try await post(endpoint: "browse", body: body)
         updateVisitorData(from: data)
+        // Családi változat: polconként magyar előre, az üressé vált polcok kimaradnak.
         let rows = parseVideoGroupRows(from: data)
+            .map { row -> VideoGroup in
+                var r = row
+                r.videos = LanguageFilter.rank(r.videos)
+                return r
+            }
+            .filter { !$0.videos.isEmpty }
         tubeLog.notice("fetchHomeRows → \(rows.count, privacy: .public) shelves")
         let rowShortsDetail = rows.map { row -> String in
             let s = row.videos.filter { $0.isShort }.count
@@ -156,7 +165,9 @@ extension InnerTubeAPI {
                 )
             }
         }
-        return try parseVideoGroup(from: data, title: "Search: \(query)")
+        var group = try parseVideoGroup(from: data, title: "Search: \(query)")
+        group.videos = LanguageFilter.rank(group.videos)  // családi változat: magyar előre
+        return group
     }
 
     public func fetchSearchSuggestions(query: String) async throws -> [String] {

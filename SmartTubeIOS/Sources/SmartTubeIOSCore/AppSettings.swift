@@ -69,6 +69,8 @@ public struct AppSettings: Codable {
     /// `SettingsPINHasher`). `nil` means no PIN is configured and Settings behaves as
     /// today with no lock. Never stores the raw PIN.
     public var settingsPINHash: String?
+    /// Családi változat: nyelvi szűrő (alapból: magyar előre, az angol marad, a többi kimarad).
+    public var languageFilterMode: LanguageFilterMode
     public var hideShorts: Bool
     public var hideLiveShorts: Bool
     public var hideVideoPremieres: Bool
@@ -281,6 +283,7 @@ public struct AppSettings: Codable {
         // (így FirebaseApp.configure() sem fut, lásd AppEntry.init).
         disableAnalytics = true
         settingsPINHash = nil
+        languageFilterMode = .hungarianFirst
         hideShorts = false
         hideLiveShorts = false
         hideVideoPremieres = false
@@ -370,6 +373,7 @@ extension AppSettings {
         case disableLiquidGlass
         case disableAnalytics
         case settingsPINHash
+        case languageFilterMode
         case hideShorts
         case hideLiveShorts
         case hideVideoPremieres
@@ -424,6 +428,8 @@ extension AppSettings {
         disableLiquidGlass = c.safeDecode(Bool.self, forKey: .disableLiquidGlass, default: d.disableLiquidGlass)
         disableAnalytics = c.safeDecode(Bool.self, forKey: .disableAnalytics, default: d.disableAnalytics)
         settingsPINHash = c.safeDecode(String?.self, forKey: .settingsPINHash, default: d.settingsPINHash)
+        languageFilterMode = c.safeDecode(
+            LanguageFilterMode.self, forKey: .languageFilterMode, default: d.languageFilterMode)
         hideShorts = c.safeDecode(Bool.self, forKey: .hideShorts, default: d.hideShorts)
         hideLiveShorts = c.safeDecode(Bool.self, forKey: .hideLiveShorts, default: d.hideLiveShorts)
         hideVideoPremieres = c.safeDecode(Bool.self, forKey: .hideVideoPremieres, default: d.hideVideoPremieres)

@@ -36,7 +36,9 @@ public struct VideoGroup: Identifiable, Sendable {
     ) {
         self.id = id
         self.title = title
-        self.videos = videos
+        // Családi változat: minden listából kimaradnak a nem kívánt nyelvű videók
+        // (kezdőlap, keresés, következő videók, feliratkozások, előzmények, csatornák).
+        self.videos = LanguageFilter.filter(videos)
         self.nextPageToken = nextPageToken
         self.action = action
         self.layout = layout

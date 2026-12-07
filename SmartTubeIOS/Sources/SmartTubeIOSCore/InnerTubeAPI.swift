@@ -109,10 +109,11 @@ public actor InnerTubeAPI {
     private var lastPathStatus: NWPath.Status? = nil
 
     /// The web client context used to fetch home/search/channel feeds.
+    // Családi változat: magyar nyelv és régió a böngészéshez/kereséshez (magyar találatok előre).
     let webClientContext: [String: Any] = [
         "client": [
-            "hl": "en",
-            "gl": "US",
+            "hl": "hu",
+            "gl": "HU",
             "clientName": InnerTubeClients.Web.name,
             "clientVersion": InnerTubeClients.Web.version,
         ]
@@ -160,8 +161,8 @@ public actor InnerTubeAPI {
     /// The WEB client on www.youtube.com rejects Bearer tokens and returns 400.
     let tvClientContext: [String: Any] = [
         "client": [
-            "hl": "en",
-            "gl": "US",
+            "hl": "hu",
+            "gl": "HU",
             "clientName": InnerTubeClients.TV.name,
             "clientVersion": InnerTubeClients.TV.version,
         ]

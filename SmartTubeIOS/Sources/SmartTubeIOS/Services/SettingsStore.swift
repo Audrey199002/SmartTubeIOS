@@ -21,6 +21,8 @@ public final class SettingsStore {
                     "hideShorts \(oldValue.hideShorts ? "ON" : "OFF", privacy: .public) → \(self.settings.hideShorts ? "ON" : "OFF", privacy: .public)"
                 )
             }
+            // Családi változat: a nyelvi szűrő üzemmódja azonnal érvényes legyen.
+            LanguageFilter.mode = self.settings.languageFilterMode
             self.save()
         }
     }
@@ -67,6 +69,8 @@ public final class SettingsStore {
         if ProcessInfo.processInfo.arguments.contains("--uitesting-disable-tos-player-on-ios") {
             self.useTOSPlayerOnIOS = false
         }
+        // Családi változat: a didSet az init alatt nem fut le, ezért itt is beállítjuk.
+        LanguageFilter.mode = self.settings.languageFilterMode
     }
 
     private func save() {

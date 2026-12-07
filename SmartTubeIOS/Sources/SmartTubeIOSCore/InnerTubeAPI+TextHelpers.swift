@@ -72,7 +72,14 @@ extension InnerTubeAPI {
         let now = Date.now
         let startOfToday = cal.startOfDay(for: now)
         let fmt: (Date?) -> String = { d in d.map { ISO8601DateFormatter().string(from: $0) } ?? "nil" }
-        switch title.lowercased() {
+        // Családi változat (hl=hu): a magyar fejléceket az angol megfelelőjükre képezzük.
+        let huHeaders: [String: String] = [
+            "ma": "today", "tegnap": "yesterday", "ezen a héten": "this week", "múlt héten": "last week",
+            "a hónap korábbi részében": "earlier this month", "ebben a hónapban": "this month",
+            "múlt hónapban": "last month",
+        ]
+        let key = huHeaders[title.lowercased()] ?? title.lowercased()
+        switch key {
         case "today":
             let d = startOfToday
             tubeLog.notice("parseSectionDate '\(title, privacy: .public)' → today (\(fmt(d), privacy: .public))")
@@ -133,6 +140,20 @@ extension InnerTubeAPI {
             text
             .replacingOccurrences(of: #"^(Streamed|Premiered|Started)\s+"#, with: "", options: .regularExpression)
             .lowercased()
+        // Családi változat (hl=hu): "2 éve", "3 hónapja", "5 napja", "1 órája" …
+        let huUnits: [String: TimeInterval] = [
+            "másodperce": 1, "perce": 60, "órája": 3_600, "napja": 86_400,
+            "hete": 7 * 86_400, "hónapja": 30 * 86_400, "éve": 365 * 86_400,
+        ]
+        if let huRegex = try? NSRegularExpression(pattern: #"(\d+)\s+(másodperce|perce|órája|napja|hete|hónapja|éve)"#),
+            let m = huRegex.firstMatch(in: stripped, range: NSRange(stripped.startIndex..., in: stripped)),
+            let vr = Range(m.range(at: 1), in: stripped),
+            let ur = Range(m.range(at: 2), in: stripped),
+            let v = Int(stripped[vr]),
+            let unitSeconds = huUnits[String(stripped[ur])]
+        {
+            return Date(timeIntervalSinceNow: -TimeInterval(v) * unitSeconds)
+        }
         let pattern = #"(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
             let match = regex.firstMatch(in: stripped, range: NSRange(stripped.startIndex..., in: stripped)),
@@ -163,6 +184,26 @@ extension InnerTubeAPI {
     }
 
     func extractNumber(_ text: String) -> Int? {
+        // Családi változat (hl=hu): magyar rövidítések, tizedesvesszővel — "1,2 E" → 1200,
+        // "3,4 M" → 3 400 000, "1,1 Mrd" → 1 100 000 000.
+        let huPattern = #"(\d+)(?:,(\d{1,2}))?\s*(Mrd|E|M)\b"#
+        if let regex = try? NSRegularExpression(pattern: huPattern),
+            let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+            let intRange = Range(match.range(at: 1), in: text),
+            let unitRange = Range(match.range(at: 3), in: text)
+        {
+            let frac = Range(match.range(at: 2), in: text).map { "." + text[$0] } ?? ""
+            if let value = Double(String(text[intRange]) + frac) {
+                let multiplier: Double
+                switch text[unitRange] {
+                case "E": multiplier = 1_000
+                case "M": multiplier = 1_000_000
+                case "Mrd": multiplier = 1_000_000_000
+                default: multiplier = 1
+                }
+                return Int(value * multiplier)
+            }
+        }
         // Suffix path: extract leading decimal + K/M/B multiplier (e.g. "1.5K" → 1500)
         let pattern = #"([\d,]+(?:\.\d+)?)\s*([KkMmBb])\b"#
         if let regex = try? NSRegularExpression(pattern: pattern),
