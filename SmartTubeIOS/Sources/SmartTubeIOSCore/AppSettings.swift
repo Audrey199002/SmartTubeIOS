@@ -277,7 +277,9 @@ public struct AppSettings: Codable {
         hideWatchedVideos = false
         hideWatchedThreshold = 0.9
         disableLiquidGlass = false
-        disableAnalytics = false
+        // Családi változat: nincs Firebase-projekt, ezért az analitika alapból ki van kapcsolva
+        // (így FirebaseApp.configure() sem fut, lásd AppEntry.init).
+        disableAnalytics = true
         settingsPINHash = nil
         hideShorts = false
         hideLiveShorts = false

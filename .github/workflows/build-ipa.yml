@@ -1,0 +1,70 @@
+# Családi változat: aláíratlan iOS-build (.ipa) a GitHub felhős Macjén.
+# A telepítést és az aláírást a SideStore végzi a készüléken, ingyenes Apple ID-vel.
+name: Build IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+concurrency: { group: "ipa-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode kiválasztása (a legújabb a runneren)
+        run: |
+          ls -d /Applications/Xcode*.app
+          XC="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Helyettesítő titkok (Team ID és Firebase nélkül)
+        run: |
+          cp SmartTubeApp/Config/Secrets.xcconfig.example SmartTubeApp/Config/Secrets.xcconfig
+          cp SmartTubeApp/SmartTubeApp/GoogleService-Info.plist.example SmartTubeApp/SmartTubeApp/GoogleService-Info.plist
+
+      - name: SPM-gyorsítótár
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: spm-ipa-${{ runner.os }}-${{ hashFiles('**/Package.resolved') }}
+
+      - name: Fordítás (iphoneos, Release, aláírás nélkül)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace SmartTube.xcworkspace \
+            -scheme SmartTube \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | tail -80
+
+      - name: Hibák kigyűjtése
+        if: failure()
+        run: grep -E "error:" build.log | sort -u | head -60 || true
+
+      - name: IPA összeállítása
+        run: |
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
+          echo "App: $APP"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry SmartTube-csalad.ipa Payload
+          ls -la SmartTube-csalad.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartTube-csalad-ipa
+          path: SmartTube-csalad.ipa
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
